@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TVM Financial Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f2f2f7;
+      --bg-card: #ffffff;
+      --bg-input: #ffffff;
+      --bg-segment: #e5e5ea;
+      --bg-segment-active: #ffffff;
+      --bg-sign-btn: #f2f2f7;
+      --bg-sign-btn-hover: #e5e5ea;
+      --border-subtle: #d1d1d6;
+      --border-divider: #e5e5ea;
+      --text-primary: #1c1c1e;
+      --text-secondary: #636366;
+      --text-muted: #8e8e93;
+      --accent-blue: #007ac2;
+      --solve-btn-bg: #ffffff;
+      --solve-btn-text: #007ac2;
+      --solve-btn-border: #d1d1d6;
+      --solve-btn-active: #e5e5ea;
+      --pulse-bg: rgba(0, 122, 194, 0.12);
+      --pulse-ring: rgba(0, 122, 194, 0.65);
+    }
+
+    html.night {
+      --bg-page: #000000;
+      --bg-card: #121214;
+      --bg-input: #121214;
+      --bg-segment: #1c1c1e;
+      --bg-segment-active: #636366;
+      --bg-sign-btn: #27272a;
+      --bg-sign-btn-hover: #3f3f46;
+      --border-subtle: #27272a;
+      --border-divider: #18181b;
+      --text-primary: #ffffff;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent-blue: #0a84ff;
+      --solve-btn-bg: #e5e5ea;
+      --solve-btn-text: #0a84ff;
+      --solve-btn-border: transparent;
+      --solve-btn-active: #d1d1d6;
+      --pulse-bg: rgba(10, 132, 255, 0.18);
+      --pulse-ring: rgba(10, 132, 255, 0.9);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: 'Inter', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Prevent iOS auto-zoom on input focus by keeping font-size >= 16px */
+    input[type="text"] {
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    input[type="text"]::placeholder {
+      color: var(--text-muted);
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent-blue) !important;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Theme-aware utility surfaces */
+    .theme-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-subtle);
+    }
+
+    .theme-segment {
+      background-color: var(--bg-segment);
+      border-color: var(--border-subtle);
+    }
+
+    .theme-divider {
+      border-color: var(--border-divider);
+    }
+
+    .theme-text-primary {
+      color: var(--text-primary);
+    }
+
+    .theme-text-secondary {
+      color: var(--text-secondary);
+    }
+
+    .theme-text-muted {
+      color: var(--text-muted);
+    }
+
+    .theme-accent-text {
+      color: var(--accent-blue);
+    }
+
+    .theme-sign-btn {
+      background-color: var(--bg-sign-btn);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .theme-sign-btn:hover {
+      background-color: var(--bg-sign-btn-hover);
+    }
+
+    /* Solve pill button */
+    .solve-btn {
+      background-color: var(--solve-btn-bg);
+      color: var(--solve-btn-text);
+      border: 1px solid var(--solve-btn-border);
+      transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+
+    .solve-btn:active {
+      transform: scale(0.96);
+      background-color: var(--solve-btn-active);
+    }
+
+    /* Highlight animation when a variable is solved */
+    @keyframes solvedPulse {
+      0% {
+        box-shadow: 0 0 0 2px var(--pulse-ring);
+        background-color: var(--pulse-bg);
+      }
+      100% {
+        box-shadow: 0 0 0 1px var(--pulse-ring);
+        background-color: var(--bg-input);
+      }
+    }
+
+    .solved-highlight {
+      animation: solvedPulse 0.65s ease-out forwards;
+      border-color: var(--accent-blue) !important;
+    }
+
+    /* Custom subtle scrollbar for modal if needed */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #8e8e93;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between items-center selection:bg-[#007ac2]/20">
+
+  <!-- Main Responsive Container (Fits iPhone & iPad cleanly) -->
+  <div class="w-full max-w-xl mx-auto px-3.5 sm:px-6 py-3 sm:py-6 flex flex-col justify-between min-h-[100dvh]">
+
+    <!-- Top Header: Title, Night Toggle & Bilingual Toggle -->
+    <header class="flex items-center justify-between gap-2 pb-2 sm:pb-4 border-b theme-divider">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-[#007ac2]/12 dark:bg-[#0a84ff]/15 border border-[#007ac2]/30 flex items-center justify-center theme-accent-text font-bold text-xs sm:text-sm shrink-0">
+          TVM
+        </div>
+        <div class="min-w-0">
+          <h1 id="appTitle" class="text-sm sm:text-lg font-semibold tracking-tight theme-text-primary leading-tight truncate">
+            Financial Calculator
+          </h1>
+          <p id="appSubtitle" class="text-[11px] sm:text-xs theme-text-secondary leading-tight truncate">
+            Time Value of Money
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Night Mode Button + Language Segmented Control -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Night Mode Toggle Button (Default OFF = Light Mode, ON = Dark Mode) -->
+        <button
+          type="button"
+          id="nightToggleBtn"
+          onclick="toggleNightMode()"
+          aria-pressed="false"
+          title="สลับโหมดกลางคืน (Night Mode)"
+          class="h-8 sm:h-9 px-2.5 sm:px-3 rounded-full border theme-segment flex items-center gap-1.5 text-xs sm:text-sm font-medium transition-all duration-150 active:scale-95 theme-text-secondary"
+        >
+          <svg id="nightIcon" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+          <span>Night</span>
+        </button>
+
+        <!-- Language Segmented Control (ไทย / English) -->
+        <div class="theme-segment p-0.5 rounded-full flex items-center border" role="group" aria-label="Language Switch">
+          <button
+            type="button"
+            id="langThBtn"
+            onclick="setLanguage('th')"
+            class="px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all duration-150"
+          >
+            ไทย
+          </button>
+          <button
+            type="button"
+            id="langEnBtn"
+            onclick="setLanguage('en')"
+            class="px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all duration-150"
+          >
+            English
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Status / Toast Banner (Inline, non-intrusive, replaces alert()) -->
+    <div id="statusBanner" class="my-1.5 sm:my-2 min-h-[30px] flex items-center justify-between px-3 py-1 rounded-xl theme-card border text-xs transition-all shadow-2xs">
+      <span id="statusText" class="theme-text-secondary truncate">
+        กรอกข้อมูล 4 ช่อง แล้วกดปุ่มด้านขวาเพื่อคำนวณช่องที่เหลือ
+      </span>
+      <button
+        type="button"
+        onclick="clearAll()"
+        id="clearAllBtn"
+        class="ml-2 text-[#ff3b30] hover:opacity-80 font-semibold shrink-0 px-1.5 py-0.5 rounded-md transition-opacity"
+      >
+        ล้างค่า
+      </button>
+    </div>
+
+    <!-- Calculator Form Body -->
+    <main class="flex-1 flex flex-col justify-center gap-2.5 sm:gap-3.5 my-1">
+
+      <!-- Row 1: Present Value (PV) -->
+      <div class="grid grid-cols-[1.15fr_1.45fr_0.85fr] sm:grid-cols-[1.2fr_1.6fr_0.8fr] items-center gap-2 sm:gap-3">
+        <label for="input-pv" id="label-pv" class="text-right text-[14px] sm:text-[17px] font-medium theme-text-primary leading-snug pr-0.5 select-none">
+          มูลค่าปัจจุบัน
+        </label>
+        <div class="relative flex items-center">
+          <input
+            id="input-pv"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0.00"
+            onfocus="handleInputFocus('pv')"
+            onblur="handleInputBlur('pv')"
+            oninput="handleInputChange('pv')"
+            class="w-full h-11 sm:h-12 px-3 pl-9 rounded-xl border text-right font-medium focus:outline-none transition-colors shadow-2xs"
+          />
+          <button
+            type="button"
+            onclick="toggleSign('pv')"
+            title="สลับเครื่องหมาย +/-"
+            aria-label="Toggle Sign PV"
+            class="theme-sign-btn absolute left-1.5 h-7 w-7 rounded-lg active:scale-90 text-xs font-semibold flex items-center justify-center transition"
+          >
+            ±
+          </button>
+        </div>
+        <button
+          type="button"
+          id="btn-pv"
+          onclick="solveFor('pv')"
+          class="solve-btn h-11 sm:h-12 rounded-xl font-bold text-[15px] sm:text-[17px] tracking-tight flex items-center justify-center shadow-2xs"
+        >
+          PV
+        </button>
+      </div>
+
+      <!-- Row 2: Payments (PMT) -->
+      <div class="grid grid-cols-[1.15fr_1.45fr_0.85fr] sm:grid-cols-[1.2fr_1.6fr_0.8fr] items-center gap-2 sm:gap-3">
+        <label for="input-pmt" id="label-pmt" class="text-right text-[14px] sm:text-[17px] font-medium theme-text-primary leading-snug pr-0.5 select-none">
+          ค่างวด
+        </label>
+        <div class="relative flex items-center">
+          <input
+            id="input-pmt"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0.00"
+            onfocus="handleInputFocus('pmt')"
+            onblur="handleInputBlur('pmt')"
+            oninput="handleInputChange('pmt')"
+            class="w-full h-11 sm:h-12 px-3 pl-9 rounded-xl border text-right font-medium focus:outline-none transition-colors shadow-2xs"
+          />
+          <button
+            type="button"
+            onclick="toggleSign('pmt')"
+            title="สลับเครื่องหมาย +/-"
+            aria-label="Toggle Sign PMT"
+            class="theme-sign-btn absolute left-1.5 h-7 w-7 rounded-lg active:scale-90 text-xs font-semibold flex items-center justify-center transition"
+          >
+            ±
+          </button>
+        </div>
+        <button
+          type="button"
+          id="btn-pmt"
+          onclick="solveFor('pmt')"
+          class="solve-btn h-11 sm:h-12 rounded-xl font-bold text-[15px] sm:text-[17px] tracking-tight flex items-center justify-center shadow-2xs"
+        >
+          PMT
+        </button>
+      </div>
+
+      <!-- Row 3: Future Value (FV) -->
+      <div class="grid grid-cols-[1.15fr_1.45fr_0.85fr] sm:grid-cols-[1.2fr_1.6fr_0.8fr] items-center gap-2 sm:gap-3">
+        <label for="input-fv" id="label-fv" class="text-right text-[14px] sm:text-[17px] font-medium theme-text-primary leading-snug pr-0.5 select-none">
+          มูลค่าอนาคต
+        </label>
+        <div class="relative flex items-center">
+          <input
+            id="input-fv"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0.00"
+            onfocus="handleInputFocus('fv')"
+            onblur="handleInputBlur('fv')"
+            oninput="handleInputChange('fv')"
+            class="w-full h-11 sm:h-12 px-3 pl-9 rounded-xl border text-right font-medium focus:outline-none transition-colors shadow-2xs"
+          />
+          <button
+            type="button"
+            onclick="toggleSign('fv')"
+            title="สลับเครื่องหมาย +/-"
+            aria-label="Toggle Sign FV"
+            class="theme-sign-btn absolute left-1.5 h-7 w-7 rounded-lg active:scale-90 text-xs font-semibold flex items-center justify-center transition"
+          >
+            ±
+          </button>
+        </div>
+        <button
+          type="button"
+          id="btn-fv"
+          onclick="solveFor('fv')"
+          class="solve-btn h-11 sm:h-12 rounded-xl font-bold text-[15px] sm:text-[17px] tracking-tight flex items-center justify-center shadow-2xs"
+        >
+          FV
+        </button>
+      </div>
+
+      <!-- Row 4: Annual Rate (%) -->
+      <div class="grid grid-cols-[1.15fr_1.45fr_0.85fr] sm:grid-cols-[1.2fr_1.6fr_0.8fr] items-center gap-2 sm:gap-3">
+        <label for="input-rate" id="label-rate" class="text-right text-[14px] sm:text-[17px] font-medium theme-text-primary leading-snug pr-0.5 select-none">
+          อัตราผลตอบแทนต่อปี (%)
+        </label>
+        <div class="relative flex items-center">
+          <input
+            id="input-rate"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0.00"
+            onfocus="handleInputFocus('rate')"
+            onblur="handleInputBlur('rate')"
+            oninput="handleInputChange('rate')"
+            class="w-full h-11 sm:h-12 px-3 rounded-xl border text-right font-medium focus:outline-none transition-colors shadow-2xs"
+          />
+        </div>
+        <button
+          type="button"
+          id="btn-rate"
+          onclick="solveFor('rate')"
+          class="solve-btn h-11 sm:h-12 rounded-xl font-bold text-[15px] sm:text-[17px] tracking-tight flex items-center justify-center shadow-2xs"
+        >
+          Rate
+        </button>
+      </div>
+
+      <!-- Row 5: Periods -->
+      <div class="grid grid-cols-[1.15fr_1.45fr_0.85fr] sm:grid-cols-[1.2fr_1.6fr_0.8fr] items-center gap-2 sm:gap-3">
+        <label for="input-periods" id="label-periods" class="text-right text-[14px] sm:text-[17px] font-medium theme-text-primary leading-snug pr-0.5 select-none">
+          จำนวนงวด
+        </label>
+        <div class="relative flex items-center">
+          <input
+            id="input-periods"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0"
+            onfocus="handleInputFocus('periods')"
+            onblur="handleInputBlur('periods')"
+            oninput="handleInputChange('periods')"
+            class="w-full h-11 sm:h-12 px-3 rounded-xl border text-right font-medium focus:outline-none transition-colors shadow-2xs"
+          />
+        </div>
+        <button
+          type="button"
+          id="btn-periods"
+          onclick="solveFor('periods')"
+          class="solve-btn h-11 sm:h-12 rounded-xl font-bold text-[14px] sm:text-[16px] tracking-tight flex items-center justify-center shadow-2xs"
+        >
+          Periods
+        </button>
+      </div>
+
+      <!-- Divider -->
+      <div class="my-0.5 border-t theme-divider"></div>
+
+      <!-- Row 6: Compounding Selector -->
+      <div class="grid grid-cols-[1.15fr_2.3fr] sm:grid-cols-[1.2fr_2.4fr] items-center gap-2 sm:gap-3 py-0.5">
+        <span id="label-compounding" class="text-right text-[14px] sm:text-[17px] font-medium theme-text-primary pr-0.5 select-none">
+          ดอกเบี้ยทบต้น
+        </span>
+        <div class="flex items-center justify-center">
+          <button
+            type="button"
+            id="compoundingTrigger"
+            onclick="openCompoundingModal()"
+            class="w-full h-10 sm:h-11 px-4 rounded-xl theme-card border active:scale-[0.99] transition flex items-center justify-center gap-2 theme-accent-text font-semibold text-[15px] sm:text-[17px] shadow-2xs"
+          >
+            <span id="compoundingValueText">รายปี (1/ปี)</span>
+            <svg class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 7: Mode (End / Beginning) -->
+      <div class="grid grid-cols-[1.15fr_2.3fr] sm:grid-cols-[1.2fr_2.4fr] items-center gap-2 sm:gap-3">
+        <span id="label-mode" class="text-right text-[14px] sm:text-[17px] font-medium theme-text-primary pr-0.5 select-none">
+          รูปแบบการจ่าย
+        </span>
+        <div class="theme-segment p-1 rounded-full grid grid-cols-2 items-center border">
+          <button
+            type="button"
+            id="mode-end"
+            onclick="setMode('end')"
+            class="h-8 sm:h-9 rounded-full text-xs sm:text-[15px] font-semibold transition-all duration-150"
+          >
+            ปลายงวด (End)
+          </button>
+          <button
+            type="button"
+            id="mode-beginning"
+            onclick="setMode('beginning')"
+            class="h-8 sm:h-9 rounded-full text-xs sm:text-[15px] font-semibold transition-all duration-150"
+          >
+            ต้นงวด (Beg)
+          </button>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Bottom Summary & Quick Guide Card -->
+    <footer class="pt-2 sm:pt-3 border-t theme-divider">
+      <div class="rounded-2xl theme-card border px-3.5 py-2.5 flex flex-col gap-1.5 shadow-2xs">
+        <div class="flex items-center justify-between text-xs sm:text-sm">
+          <span id="summaryTotalPayLabel" class="theme-text-secondary">ยอดรวมค่างวด (Total Payments)</span>
+          <span id="summaryTotalPayValue" class="font-semibold theme-text-primary tabular-nums">0.00</span>
+        </div>
+        <div class="flex items-center justify-between text-xs sm:text-sm">
+          <span id="summaryInterestLabel" class="theme-text-secondary">ดอกเบี้ยรวมสุทธิ (Total Interest)</span>
+          <span id="summaryInterestValue" class="font-semibold theme-accent-text tabular-nums">0.00</span>
+        </div>
+        <div class="pt-1 border-t theme-divider flex items-center justify-between text-[11px] theme-text-muted">
+          <span id="signConventionNote">ทิป: เงินจ่ายออกใส่ค่าลบ (-) เงินรับเข้าใส่ค่าบวก (+)</span>
+          <button
+            type="button"
+            onclick="loadSampleExample()"
+            id="sampleBtn"
+            class="theme-accent-text hover:underline font-semibold shrink-0 ml-2"
+          >
+            ตัวอย่าง
+          </button>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Compounding Selection Bottom Sheet / Modal (iOS Action Sheet Style) -->
+  <div
+    id="compoundingModal"
+    onclick="if(event.target === this) closeCompoundingModal()"
+    class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4 transition-opacity"
+  >
+    <div class="w-full max-w-md theme-card border rounded-2xl overflow-hidden shadow-2xl transform transition-all">
+      <div class="px-4 py-3 border-b theme-divider flex items-center justify-between">
+        <h2 id="modalCompoundingTitle" class="text-sm sm:text-base font-semibold theme-text-primary">
+          เลือกความถี่ดอกเบี้ยทบต้น (Compounding)
+        </h2>
+        <button
+          type="button"
+          onclick="closeCompoundingModal()"
+          class="theme-text-secondary hover:opacity-75 p-1 rounded-lg"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+      <div id="compoundingOptionsList" class="divide-y theme-divider max-h-[65dvh] overflow-y-auto">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Application State & Translations
+    // =========================================================================
+    const state = {
+      lang: 'th', // 'th' | 'en'
+      nightMode: false, // false = Light Mode (default), true = Dark Mode (Night)
+      values: {
+        pv: null,
+        pmt: null,
+        fv: null,
+        rate: null,
+        periods: null
+      },
+      compounding: 1, // 1 = Annually, 2 = Semi-Annually, 4 = Quarterly, 12 = Monthly, 26 = Bi-Weekly, 52 = Weekly, 365 = Daily
+      mode: 'end', // 'end' (0) | 'beginning' (1)
+      lastSolved: null
+    };
+
+    const compoundingOptions = [
+      { value: 1, th: 'รายปี (Annually)', shortTh: 'รายปี', en: 'Annually', shortEn: 'Annually' },
+      { value: 2, th: 'รายครึ่งปี (Semi-Annually)', shortTh: 'รายครึ่งปี', en: 'Semi-Annually', shortEn: 'Semi-Annually' },
+      { value: 4, th: 'รายไตรมาส (Quarterly)', shortTh: 'รายไตรมาส', en: 'Quarterly', shortEn: 'Quarterly' },
+      { value: 12, th: 'รายเดือน (Monthly)', shortTh: 'รายเดือน', en: 'Monthly', shortEn: 'Monthly' },
+      { value: 26, th: 'รายปักษ์ (Bi-Weekly)', shortTh: 'รายปักษ์', en: 'Bi-Weekly', shortEn: 'Bi-Weekly' },
+      { value: 52, th: 'รายสัปดาห์ (Weekly)', shortTh: 'รายสัปดาห์', en: 'Weekly', shortEn: 'Weekly' },
+      { value: 365, th: 'รายวัน (Daily)', shortTh: 'รายวัน', en: 'Daily', shortEn: 'Daily' }
+    ];
+
+    const i18n = {
+      th: {
+        appTitle: 'เครื่องคิดเลขการเงิน TVM',
+        appSubtitle: 'คำนวณมูลค่าเงินตามเวลา (Time Value of Money)',
+        pv: 'มูลค่าปัจจุบัน',
+        pmt: 'ค่างวด',
+        fv: 'มูลค่าอนาคต',
+        rate: 'อัตราผลตอบแทนต่อปี (%)',
+        periods: 'จำนวนงวด',
+        btnRate: 'Rate',
+        btnPeriods: 'Periods',
+        compounding: 'ดอกเบี้ยทบต้น',
+        mode: 'รูปแบบการจ่าย',
+        end: 'ปลายงวด',
+        beginning: 'ต้นงวด',
+        clearAll: 'ล้างค่า',
+        sample: 'ใส่ตัวอย่าง',
+        modalTitle: 'เลือกความถี่ดอกเบี้ยทบต้น',
+        summaryTotalPay: 'ยอดรวมค่างวด (PMT × N)',
+        summaryInterest: 'ดอกเบี้ยรวมสุทธิ',
+        signTip: 'ทิป: เงินจ่ายออกใส่ค่าลบ (-) เงินรับเข้าใส่ค่าบวก (+)',
+        defaultStatus: 'กรอกข้อมูล 4 ช่อง แล้วกดปุ่มด้านขวาเพื่อคำนวณ',
+        clearedStatus: 'ล้างข้อมูลเรียบร้อยแล้ว',
+        sampleLoadedStatus: 'โหลดตัวอย่าง: เงินต้น -100,000 ออมเดือนละ -5,000 ดอกเบี้ย 6% 5 ปี',
+        solvedPrefix: 'คำนวณค่าสำเร็จ: ',
+        errMissingInputs: 'กรุณากรอกข้อมูลอย่างน้อย 4 ช่องก่อนกดคำนวณ',
+        errZeroPmtPeriods: 'ไม่สามารถหาจำนวนงวดได้เมื่อค่างวดเป็น 0 และดอกเบี้ยเป็น 0',
+        errInvalidLog: 'ไม่สามารถคำนวณจำนวนงวดได้ (ตรวจสอบเครื่องหมาย +/- ของกระแสเงินสด)',
+        errNoRateSolution: 'ไม่พบอัตราดอกเบี้ยที่สอดคล้อง (ตรวจสอบเครื่องหมาย +/- ของ PV, PMT, FV)',
+        errZeroPeriods: 'จำนวนงวดต้องมากกว่า 0'
+      },
+      en: {
+        appTitle: 'Financial Calculator',
+        appSubtitle: 'Time Value of Money (TVM)',
+        pv: 'Present Value',
+        pmt: 'Payments',
+        fv: 'Future Value',
+        rate: 'Annual Rate (%)',
+        periods: 'Periods',
+        btnRate: 'Rate',
+        btnPeriods: 'Periods',
+        compounding: 'Compounding',
+        mode: 'Mode',
+        end: 'End',
+        beginning: 'Beginning',
+        clearAll: 'Clear',
+        sample: 'Sample',
+        modalTitle: 'Select Compounding Frequency',
+        summaryTotalPay: 'Total Payments (PMT × N)',
+        summaryInterest: 'Total Interest',
+        signTip: 'Tip: Cash outflows are negative (-), inflows are positive (+)',
+        defaultStatus: 'Enter 4 values and tap a button on the right to solve',
+        clearedStatus: 'All fields cleared',
+        sampleLoadedStatus: 'Sample loaded: PV -100,000, PMT -5,000/mo, 6% for 60 months',
+        solvedPrefix: 'Solved ',
+        errMissingInputs: 'Please enter at least 4 values before solving',
+        errZeroPmtPeriods: 'Cannot solve Periods when both PMT and Rate are 0',
+        errInvalidLog: 'Cannot solve Periods (check +/- cash flow signs)',
+        errNoRateSolution: 'No valid Rate found (check +/- signs of PV, PMT, FV)',
+        errZeroPeriods: 'Periods must be greater than 0'
+      }
+    };
+
+    // =========================================================================
+    // Formatting & Parsing Helpers
+    // =========================================================================
+    function parseNumericInput(str) {
+      if (str === null || str === undefined) return null;
+      const cleaned = String(str).replace(/,/g, '').trim();
+      if (cleaned === '' || cleaned === '-' || cleaned === '.') return null;
+      const num = Number(cleaned);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function formatDisplayNumber(num, key) {
+      if (num === null || num === undefined || !Number.isFinite(num)) return '';
+      if (Object.is(num, -0)) num = 0;
+
+      if (key === 'rate') {
+        // Show up to 4 decimals cleanly for interest rates
+        return num.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 4
+        });
+      }
+      if (key === 'periods') {
+        // Show integer if whole number, otherwise up to 2 decimals
+        const isWhole = Math.abs(num - Math.round(num)) < 1e-6;
+        return num.toLocaleString('en-US', {
+          minimumFractionDigits: isWhole ? 0 : 2,
+          maximumFractionDigits: 2
+        });
+      }
+      // Currency values (PV, PMT, FV)
+      return num.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatSummaryNumber(num) {
+      if (!Number.isFinite(num) || Math.abs(num) < 1e-9) return '0.00';
+      return num.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    // =========================================================================
+    // Input Handlers
+    // =========================================================================
+    function handleInputFocus(key) {
+      const input = document.getElementById(`input-${key}`);
+      input.classList.remove('solved-highlight');
+      const val = state.values[key];
+      if (val !== null && Number.isFinite(val)) {
+        // Strip commas when editing for smooth keyboard input
+        input.value = String(val);
+      }
+    }
+
+    function handleInputBlur(key) {
+      const input = document.getElementById(`input-${key}`);
+      const parsed = parseNumericInput(input.value);
+      state.values[key] = parsed;
+      input.value = parsed !== null ? formatDisplayNumber(parsed, key) : '';
+      updateSummary();
+    }
+
+    function handleInputChange(key) {
+      const input = document.getElementById(`input-${key}`);
+      // Allow digits, one decimal point, and leading minus sign
+      let raw = input.value.replace(/[^0-9.-]/g, '');
+      // Ensure minus sign is only at the beginning
+      if (raw.indexOf('-') > 0) {
+        raw = raw.replace(/-/g, '');
+      }
+      // Prevent multiple minus signs
+      if ((raw.match(/-/g) || []).length > 1) {
+        raw = '-' + raw.replace(/-/g, '');
+      }
+      // Prevent multiple decimals
+      const parts = raw.split('.');
+      if (parts.length > 2) {
+        raw = parts[0] + '.' + parts.slice(1).join('');
+      }
+      if (input.value !== raw) {
+        input.value = raw;
+      }
+      state.values[key] = parseNumericInput(raw);
+      updateSummary();
+    }
+
+    function toggleSign(key) {
+      const input = document.getElementById(`input-${key}`);
+      let current = state.values[key];
+
+      if (current === null) {
+        // If empty, insert '-' so user can immediately type a negative number on iPhone
+        input.focus();
+        input.value = '-';
+        return;
+      }
+
+      current = -current;
+      state.values[key] = current;
+      if (document.activeElement === input) {
+        input.value = String(current);
+      } else {
+        input.value = formatDisplayNumber(current, key);
+      }
+      updateSummary();
+    }
+
+    // =========================================================================
+    // Financial Math Engine (TVM)
+    // =========================================================================
+
+    /**
+     * Converts Annual Rate (%) into Periodic Rate (i) based on compounding frequency (m)
+     * using standard nominal annual interest rate convention (rate / 100 / m).
+     */
+    function annualToPeriodicRate(annualRatePct, m) {
+      const r = annualRatePct / 100;
+      if (Math.abs(r) < 1e-14) return 0;
+      return r / m;
+    }
+
+    /**
+     * Converts Periodic Rate (i) back into Annual Rate (%) based on compounding frequency (m).
+     */
+    function periodicToAnnualRate(i, m) {
+      if (Math.abs(i) < 1e-14) return 0;
+      return i * m * 100;
+    }
+
+    /**
+     * Evaluates the fundamental TVM equation:
+     * f(i) = PV*(1+i)^N + PMT*(1 + i*type)*(((1+i)^N - 1)/i) + FV = 0
+     */
+    function tvmEquation(i, pv, pmt, fv, n, type) {
+      if (Math.abs(i) < 1e-12) {
+        return pv + pmt * n + fv;
+      }
+      const factor = Math.pow(1 + i, n);
+      const annuityFactor = (factor - 1) / i;
+      return pv * factor + pmt * (1 + i * type) * annuityFactor + fv;
+    }
+
+    /**
+     * Solves for periodic rate `i` using hybrid Newton-Raphson + Bisection
+     */
+    function solvePeriodicRate(pv, pmt, fv, n, type) {
+      // Special case: 0% interest
+      if (Math.abs(pv + pmt * n + fv) < 1e-9) {
+        return 0;
+      }
+
+      // First try Newton-Raphson from multiple initial guesses
+      const guesses = [0.005, 0.05, -0.005, 0.15, -0.05];
+      for (const guess of guesses) {
+        let i = guess;
+        for (let iter = 0; iter < 100; iter++) {
+          if (i <= -0.999999) i = -0.5;
+          const f = tvmEquation(i, pv, pmt, fv, n, type);
+          if (Math.abs(f) < 1e-10) {
+            return i;
+          }
+          // Numerical derivative
+          const eps = 1e-7;
+          const fPlus = tvmEquation(i + eps, pv, pmt, fv, n, type);
+          const fMinus = tvmEquation(i - eps, pv, pmt, fv, n, type);
+          const df = (fPlus - fMinus) / (2 * eps);
+          if (Math.abs(df) < 1e-14) break;
+
+          const nextI = i - f / df;
+          if (!Number.isFinite(nextI) || nextI <= -0.999999) break;
+          if (Math.abs(nextI - i) < 1e-12) {
+            if (Math.abs(tvmEquation(nextI, pv, pmt, fv, n, type)) < 1e-7) {
+              return nextI;
+            }
+            break;
+          }
+          i = nextI;
+        }
+      }
+
+      // Fallback: Bisection search across [-0.99, 10.0]
+      let low = -0.99;
+      let high = 10.0;
+      let fLow = tvmEquation(low, pv, pmt, fv, n, type);
+      let fHigh = tvmEquation(high, pv, pmt, fv, n, type);
+
+      if (fLow * fHigh > 0) {
+        return null; // No root bracketed
+      }
+
+      for (let iter = 0; iter < 120; iter++) {
+        const mid = (low + high) / 2;
+        const fMid = tvmEquation(mid, pv, pmt, fv, n, type);
+        if (Math.abs(fMid) < 1e-10 || (high - low) / 2 < 1e-12) {
+          return mid;
+        }
+        if (fLow * fMid <= 0) {
+          high = mid;
+          fHigh = fMid;
+        } else {
+          low = mid;
+          fLow = fMid;
+        }
+      }
+      return (low + high) / 2;
+    }
+
+    function solveFor(target) {
+      const t = i18n[state.lang];
+      const m = state.compounding;
+      const type = state.mode === 'beginning' ? 1 : 0;
+
+      // Sync latest DOM values before calculating
+      ['pv', 'pmt', 'fv', 'rate', 'periods'].forEach((k) => {
+        const el = document.getElementById(`input-${k}`);
+        state.values[k] = parseNumericInput(el.value);
+      });
+
+      // Default missing optional cash flows (PV, PMT, FV) to 0 if at least 4 fields or 3 + implicit 0 are provided
+      // Specifically: count how many of the OTHER 4 fields are filled.
+      const otherKeys = ['pv', 'pmt', 'fv', 'rate', 'periods'].filter((k) => k !== target);
+      const filledCount = otherKeys.filter((k) => state.values[k] !== null).length;
+
+      if (filledCount < 3) {
+        setStatus(t.errMissingInputs, true);
+        return;
+      }
+
+      // If 3 other fields are filled and one of PV/PMT/FV is blank, treat that blank cash flow as 0 (standard calculator behavior)
+      const pv = state.values.pv ?? 0;
+      const pmt = state.values.pmt ?? 0;
+      const fv = state.values.fv ?? 0;
+      const rate = state.values.rate;
+      const periods = state.values.periods;
+
+      if (target !== 'rate' && rate === null) {
+        setStatus(t.errMissingInputs, true);
+        return;
+      }
+      if (target !== 'periods' && periods === null) {
+        setStatus(t.errMissingInputs, true);
+        return;
+      }
+
+      let result = null;
+
+      try {
+        if (target === 'pv') {
+          if (periods <= 0) {
+            setStatus(t.errZeroPeriods, true);
+            return;
+          }
+          const i = annualToPeriodicRate(rate, m);
+          if (Math.abs(i) < 1e-12) {
+            result = -(fv + pmt * periods);
+          } else {
+            const factor = Math.pow(1 + i, periods);
+            const annuity = pmt * (1 + i * type) * ((factor - 1) / i);
+            result = -(fv + annuity) / factor;
+          }
+        } else if (target === 'fv') {
+          if (periods <= 0) {
+            setStatus(t.errZeroPeriods, true);
+            return;
+          }
+          const i = annualToPeriodicRate(rate, m);
+          if (Math.abs(i) < 1e-12) {
+            result = -(pv + pmt * periods);
+          } else {
+            const factor = Math.pow(1 + i, periods);
+            const annuity = pmt * (1 + i * type) * ((factor - 1) / i);
+            result = -(pv * factor + annuity);
+          }
+        } else if (target === 'pmt') {
+          if (periods <= 0) {
+            setStatus(t.errZeroPeriods, true);
+            return;
+          }
+          const i = annualToPeriodicRate(rate, m);
+          if (Math.abs(i) < 1e-12) {
+            result = -(pv + fv) / periods;
+          } else {
+            const factor = Math.pow(1 + i, periods);
+            const denom = (1 + i * type) * ((factor - 1) / i);
+            result = -(pv * factor + fv) / denom;
+          }
+        } else if (target === 'periods') {
+          const i = annualToPeriodicRate(rate, m);
+          if (Math.abs(i) < 1e-12) {
+            if (Math.abs(pmt) < 1e-12) {
+              setStatus(t.errZeroPmtPeriods, true);
+              return;
+            }
+            result = -(pv + fv) / pmt;
+          } else {
+            const A = (pmt * (1 + i * type)) / i;
+            const num = A - fv;
+            const den = pv + A;
+            if (den === 0 || num / den <= 0) {
+              setStatus(t.errInvalidLog, true);
+              return;
+            }
+            result = Math.log(num / den) / Math.log(1 + i);
+          }
+        } else if (target === 'rate') {
+          if (periods <= 0) {
+            setStatus(t.errZeroPeriods, true);
+            return;
+          }
+          const periodicI = solvePeriodicRate(pv, pmt, fv, periods, type);
+          if (periodicI === null || !Number.isFinite(periodicI)) {
+            setStatus(t.errNoRateSolution, true);
+            return;
+          }
+          result = periodicToAnnualRate(periodicI, m);
+        }
+
+        if (result === null || !Number.isFinite(result)) {
+          setStatus(t.errInvalidLog, true);
+          return;
+        }
+
+        // Fill any implicit 0 fields that were left blank when solving
+        if (target !== 'pv' && state.values.pv === null) {
+          state.values.pv = 0;
+          document.getElementById('input-pv').value = formatDisplayNumber(0, 'pv');
+        }
+        if (target !== 'pmt' && state.values.pmt === null) {
+          state.values.pmt = 0;
+          document.getElementById('input-pmt').value = formatDisplayNumber(0, 'pmt');
+        }
+        if (target !== 'fv' && state.values.fv === null) {
+          state.values.fv = 0;
+          document.getElementById('input-fv').value = formatDisplayNumber(0, 'fv');
+        }
+
+        // Update target value and UI
+        state.values[target] = result;
+        state.lastSolved = target;
+
+        const targetInput = document.getElementById(`input-${target}`);
+        targetInput.value = formatDisplayNumber(result, target);
+
+        // Trigger highlight animation
+        ['pv', 'pmt', 'fv', 'rate', 'periods'].forEach((k) => {
+          document.getElementById(`input-${k}`).classList.remove('solved-highlight');
+        });
+        void targetInput.offsetWidth; // Force reflow
+        targetInput.classList.add('solved-highlight');
+
+        const labelMap = {
+          pv: t.pv,
+          pmt: t.pmt,
+          fv: t.fv,
+          rate: t.rate,
+          periods: t.periods
+        };
+        setStatus(`${t.solvedPrefix}${labelMap[target]} = ${formatDisplayNumber(result, target)}`, false);
+        updateSummary();
+      } catch (err) {
+        setStatus(t.errInvalidLog, true);
+      }
+    }
+
+    // =========================================================================
+    // Summary & UI Updates
+    // =========================================================================
+    function updateSummary() {
+      const pv = state.values.pv ?? 0;
+      const pmt = state.values.pmt ?? 0;
+      const fv = state.values.fv ?? 0;
+      const n = state.values.periods ?? 0;
+
+      const totalPayments = pmt * n;
+      // Net cash flow sum across entire term equals total interest earned/paid
+      const totalInterest = pv + totalPayments + fv;
+
+      document.getElementById('summaryTotalPayValue').textContent = formatSummaryNumber(totalPayments);
+      document.getElementById('summaryInterestValue').textContent = formatSummaryNumber(totalInterest);
+    }
+
+    function setStatus(message, isError = false) {
+      const banner = document.getElementById('statusBanner');
+      const textEl = document.getElementById('statusText');
+      textEl.textContent = message;
+
+      if (isError) {
+        banner.style.borderColor = '#ff3b30';
+        textEl.style.color = '#ff3b30';
+      } else {
+        banner.style.borderColor = '';
+        textEl.style.color = '';
+      }
+    }
+
+    function clearAll() {
+      ['pv', 'pmt', 'fv', 'rate', 'periods'].forEach((k) => {
+        state.values[k] = null;
+        const input = document.getElementById(`input-${k}`);
+        input.value = '';
+        input.classList.remove('solved-highlight');
+      });
+      state.lastSolved = null;
+      updateSummary();
+      setStatus(i18n[state.lang].clearedStatus, false);
+    }
+
+    function loadSampleExample() {
+      // Example: Initial investment -100,000, monthly deposit -5,000, 6% annual rate, monthly compounding, 60 months
+      state.values.pv = -100000;
+      state.values.pmt = -5000;
+      state.values.fv = null;
+      state.values.rate = 6;
+      state.values.periods = 60;
+      state.compounding = 12;
+      state.mode = 'end';
+
+      ['pv', 'pmt', 'fv', 'rate', 'periods'].forEach((k) => {
+        const input = document.getElementById(`input-${k}`);
+        input.value = state.values[k] !== null ? formatDisplayNumber(state.values[k], k) : '';
+        input.classList.remove('solved-highlight');
+      });
+
+      renderSettingsControls();
+      solveFor('fv');
+      setStatus(i18n[state.lang].sampleLoadedStatus, false);
+    }
+
+    // =========================================================================
+    // Theme (Night Mode), Language & Settings Controls
+    // =========================================================================
+    function toggleNightMode() {
+      state.nightMode = !state.nightMode;
+      applyTheme();
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      const nightBtn = document.getElementById('nightToggleBtn');
+
+      if (state.nightMode) {
+        root.classList.add('night');
+        nightBtn.setAttribute('aria-pressed', 'true');
+        nightBtn.style.backgroundColor = '#0a84ff';
+        nightBtn.style.borderColor = '#0a84ff';
+        nightBtn.style.color = '#ffffff';
+      } else {
+        root.classList.remove('night');
+        nightBtn.setAttribute('aria-pressed', 'false');
+        nightBtn.style.backgroundColor = '';
+        nightBtn.style.borderColor = '';
+        nightBtn.style.color = '';
+      }
+
+      renderLanguageToggleStyles();
+      renderSettingsControls();
+    }
+
+    function renderLanguageToggleStyles() {
+      const thBtn = document.getElementById('langThBtn');
+      const enBtn = document.getElementById('langEnBtn');
+
+      const activeClass = state.nightMode
+        ? 'px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-semibold transition-all duration-150 text-white bg-[#636366] shadow-xs'
+        : 'px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-semibold transition-all duration-150 text-[#1c1c1e] bg-white shadow-xs';
+      const inactiveClass = state.nightMode
+        ? 'px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all duration-150 text-zinc-300 hover:text-white'
+        : 'px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all duration-150 text-[#636366] hover:text-[#1c1c1e]';
+
+      if (state.lang === 'th') {
+        thBtn.className = activeClass;
+        enBtn.className = inactiveClass;
+      } else {
+        enBtn.className = activeClass;
+        thBtn.className = inactiveClass;
+      }
+    }
+
+    function setLanguage(lang) {
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      renderLanguageToggleStyles();
+
+      const t = i18n[lang];
+      document.getElementById('appTitle').textContent = t.appTitle;
+      document.getElementById('appSubtitle').textContent = t.appSubtitle;
+      document.getElementById('label-pv').textContent = t.pv;
+      document.getElementById('label-pmt').textContent = t.pmt;
+      document.getElementById('label-fv').textContent = t.fv;
+      document.getElementById('label-rate').textContent = t.rate;
+      document.getElementById('label-periods').textContent = t.periods;
+      document.getElementById('btn-rate').textContent = t.btnRate;
+      document.getElementById('btn-periods').textContent = t.btnPeriods;
+      document.getElementById('label-compounding').textContent = t.compounding;
+      document.getElementById('label-mode').textContent = t.mode;
+      document.getElementById('mode-end').textContent = t.end;
+      document.getElementById('mode-beginning').textContent = t.beginning;
+      document.getElementById('clearAllBtn').textContent = t.clearAll;
+      document.getElementById('sampleBtn').textContent = t.sample;
+      document.getElementById('modalCompoundingTitle').textContent = t.modalTitle;
+      document.getElementById('summaryTotalPayLabel').textContent = t.summaryTotalPay;
+      document.getElementById('summaryInterestLabel').textContent = t.summaryInterest;
+      document.getElementById('signConventionNote').textContent = t.signTip;
+
+      if (!state.lastSolved) {
+        setStatus(t.defaultStatus, false);
+      }
+
+      renderSettingsControls();
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      renderSettingsControls();
+    }
+
+    function selectCompounding(val) {
+      state.compounding = val;
+      renderSettingsControls();
+      closeCompoundingModal();
+    }
+
+    function renderSettingsControls() {
+      // Compounding label
+      const opt = compoundingOptions.find((o) => o.value === state.compounding) || compoundingOptions[0];
+      const compText = state.lang === 'th' ? `${opt.shortTh} (${opt.value}/ปี)` : `${opt.shortEn} (${opt.value}/yr)`;
+      document.getElementById('compoundingValueText').textContent = compText;
+
+      // Mode pills
+      const endBtn = document.getElementById('mode-end');
+      const begBtn = document.getElementById('mode-beginning');
+      const activeModeClass = state.nightMode
+        ? 'h-8 sm:h-9 rounded-full text-xs sm:text-[15px] font-semibold transition-all duration-150 bg-[#636366] text-white shadow-xs'
+        : 'h-8 sm:h-9 rounded-full text-xs sm:text-[15px] font-semibold transition-all duration-150 bg-white text-[#1c1c1e] shadow-xs';
+      const inactiveModeClass = state.nightMode
+        ? 'h-8 sm:h-9 rounded-full text-xs sm:text-[15px] font-medium transition-all duration-150 text-zinc-300 hover:text-white'
+        : 'h-8 sm:h-9 rounded-full text-xs sm:text-[15px] font-medium transition-all duration-150 text-[#636366] hover:text-[#1c1c1e]';
+
+      if (state.mode === 'end') {
+        endBtn.className = activeModeClass;
+        begBtn.className = inactiveModeClass;
+      } else {
+        begBtn.className = activeModeClass;
+        endBtn.className = inactiveModeClass;
+      }
+    }
+
+    function openCompoundingModal() {
+      const list = document.getElementById('compoundingOptionsList');
+      list.innerHTML = '';
+      compoundingOptions.forEach((opt) => {
+        const isSelected = opt.value === state.compounding;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectCompounding(opt.value);
+        btn.className = `w-full px-4 py-3.5 flex items-center justify-between text-left transition-colors ${
+          isSelected
+            ? 'theme-accent-text font-semibold bg-[#007ac2]/10'
+            : 'theme-text-primary hover:bg-black/5 dark:hover:bg-white/5'
+        }`;
+        btn.innerHTML = `
+          <span class="text-sm sm:text-base">${state.lang === 'th' ? opt.th : opt.en}</span>
+          <span class="text-xs sm:text-sm ${isSelected ? 'theme-accent-text' : 'theme-text-muted'}">
+            ${isSelected ? '✓' : `${opt.value}x`}
+          </span>
+        `;
+        list.appendChild(btn);
+      });
+      document.getElementById('compoundingModal').classList.remove('hidden');
+    }
+
+    function closeCompoundingModal() {
+      document.getElementById('compoundingModal').classList.add('hidden');
+    }
+
+    // Initialize UI on load (Light mode default, Thai language default)
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      setLanguage('th');
+      updateSummary();
+    });
+  </script>
+</body>
+</html>
